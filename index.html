@@ -82,11 +82,20 @@ const msg = t => $('msg').textContent = t;
 
 async function loadModel() {
   if (landmarker) return;
-  const { PoseLandmarker, FilesetResolver } = await import(MP + '/vision_bundle.mjs');
-  const files = await FilesetResolver.forVisionTasks(MP + '/wasm');
-  const make = delegate => PoseLandmarker.createFromOptions(files,
-    { baseOptions: { modelAssetPath: MODEL, delegate }, runningMode: 'VIDEO', numPoses: 1 });
-  try { landmarker = await make('GPU'); } catch { landmarker = await make('CPU'); }
+  let stage = 'download the pose library';
+  try {
+    const { PoseLandmarker, FilesetResolver } = await import(MP + '/vision_bundle.mjs');
+    stage = 'start the pose engine';
+    const files = await FilesetResolver.forVisionTasks(MP + '/wasm');
+    stage = 'download the pose model';
+    const buf = new Uint8Array(await (await fetch(MODEL)).arrayBuffer());
+    if (buf.length < 100000) throw new Error('model file too small (' + buf.length + ' bytes)');
+    const make = delegate => PoseLandmarker.createFromOptions(files,
+      { baseOptions: { modelAssetBuffer: buf, delegate }, runningMode: 'VIDEO', numPoses: 1 });
+    stage = 'load the model (CPU)';
+    try { landmarker = await make('CPU'); }
+    catch (e) { stage = 'load the model (GPU)'; landmarker = await make('GPU'); }
+  } catch (e) { throw new Error('Failed to ' + stage + ': ' + (e.message || e)); }
 }
 
 async function start(mode) {
