@@ -60,8 +60,8 @@ ul{padding-left:20px}
 
 <script type="module">
 import { PunchDetector, armLength, armVisible, elbowAngle } from './punch.js';
-const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
-const MODEL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/latest/pose_landmarker_lite.task';
+const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21';
+const MODEL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
 const $ = id => document.getElementById(id);
 const video = $('video'), cv = $('cv'), g = cv.getContext('2d');
 const median = a => [...a].sort((x, y) => x - y)[a.length >> 1];
@@ -93,8 +93,9 @@ async function loadModel() {
     const make = delegate => PoseLandmarker.createFromOptions(files,
       { baseOptions: { modelAssetBuffer: buf, delegate }, runningMode: 'VIDEO', numPoses: 1 });
     stage = 'load the model (CPU)';
+    let first = '';
     try { landmarker = await make('CPU'); }
-    catch (e) { stage = 'load the model (GPU)'; landmarker = await make('GPU'); }
+    catch (e) { first = ' [CPU: ' + (e.message || e) + ']'; stage = 'load the model (GPU)' + first; landmarker = await make('GPU'); }
   } catch (e) { throw new Error('Failed to ' + stage + ': ' + (e.message || e)); }
 }
 
